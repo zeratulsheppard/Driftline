@@ -1,0 +1,83 @@
+{
+  "schema": [
+    {
+      "name": "startingFuel",
+      "type": "number",
+      "label": "Starting Fuel",
+      "default": 18,
+      "min": 10,
+      "max": 35,
+      "step": 1
+    },
+    {
+      "name": "startingSupplies",
+      "type": "number",
+      "label": "Starting Supplies",
+      "default": 20,
+      "min": 10,
+      "max": 40,
+      "step": 1
+    },
+    {
+      "name": "startingHull",
+      "type": "number",
+      "label": "Max Hull Integrity",
+      "default": 30,
+      "min": 18,
+      "max": 60,
+      "step": 2
+    },
+    {
+      "name": "startingScrap",
+      "type": "number",
+      "label": "Starting Scrap",
+      "default": 45,
+      "min": 20,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "name": "startingProbes",
+      "type": "number",
+      "label": "Starting Telemetry Probes",
+      "default": 5,
+      "min": 2,
+      "max": 12,
+      "step": 1
+    },
+    {
+      "name": "sector1Nodes",
+      "type": "number",
+      "label": "Sector 1 Star Nodes",
+      "default": 32,
+      "min": 24,
+      "max": 42,
+      "step": 2
+    },
+    {
+      "name": "stressGainRate",
+      "type": "number",
+      "label": "Crew Stress Gain Multiplier",
+      "default": 1.0,
+      "min": 0.4,
+      "max": 1.8,
+      "step": 0.1
+    },
+    {
+      "name": "scanlinesEnabled",
+      "type": "boolean",
+      "label": "Terminal Scanlines",
+      "default": true
+    }
+  ],
+  "values": {
+    "startingFuel": 18,
+    "startingSupplies": 20,
+    "startingHull": 30,
+    "startingScrap": 45,
+    "startingProbes": 5,
+    "sector1Nodes": 32,
+    "stressGainRate": 1.0,
+    "scanlinesEnabled": true
+  }
+}

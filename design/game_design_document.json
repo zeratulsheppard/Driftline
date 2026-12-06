@@ -1,0 +1,115 @@
+{
+  "title": "Driftline",
+  "language": [
+    "en"
+  ],
+  "hook": "Chart unstable wormholes to survive",
+  "game_overview": "Command a lost survey vessel, map unstable wormhole networks, manage crew sanity, and chart a route home.",
+  "artstyle": "cyberpunk-neon",
+  "genre": "rpg",
+  "winning_condition": "Chart Sectors 1-3 and jump through the Horizon Gate to complete a Standard Voyage—with optional continuation into Extended Voyage (+3 harder sectors) or Endless Mode (retire anytime at a station/exit for full score credit).",
+  "losing_condition": "Ship hull integrity reaches 0, all crew members perish, or the vessel becomes stranded with 0 fuel and no available refuel action.",
+  "player_mode": "single_player",
+  "supported_orientations": [
+    "any"
+  ],
+  "input_methods": [
+    "touch",
+    "mouse",
+    "keyboard"
+  ],
+  "score_options": {
+    "score_type": "points",
+    "score_order": "higher_is_better"
+  },
+  "low_end_device_support": true,
+  "mobile_playable": true,
+  "tv_playable": false,
+  "content_descriptors": [
+    "violence"
+  ],
+  "controls": [
+    {
+      "input": "Mouse Click / Touch: Tap",
+      "action": "Select star systems, launch survey probes, jump through wormholes, choose event options, inspect crew, and upgrade ship systems."
+    },
+    {
+      "input": "Mouse Drag / Touch: Drag",
+      "action": "Pan the interactive wormhole star chart across the sector."
+    },
+    {
+      "input": "Mouse Wheel / + - Keys / Touch: Pinch or Zoom Buttons",
+      "action": "Zoom the star chart in and out to inspect local connections or sector-wide topology."
+    },
+    {
+      "input": "1-4 Keys",
+      "action": "Quick-select event or encounter choices on desktop."
+    },
+    {
+      "input": "Spacebar / P Key",
+      "action": "Center camera on the survey ship or launch a probe into the selected wormhole."
+    }
+  ],
+  "sections": [
+    {
+      "title": "Touch Controls Plan",
+      "content": "No virtual pad. Players tap star nodes, HUD chips, and pinned action buttons directly, drag to pan, pinch-to-zoom (or use auto-hiding +, -, Recenter, and Fit Map buttons), and double-tap to recenter. Portrait uses a non-overlapping 5-tab bottom navigation bar with swipe-down half-open bottom sheets; landscape phone and desktop use a left navigation rail and collapsible right context panel so the map fills >=55% in portrait and >=60% in landscape.",
+      "summary": "Map-first direct tap, pinch-zoom, double-tap recenter, swipeable bottom sheets in portrait, and side rail in landscape."
+    },
+    {
+      "title": "Design Pillars",
+      "content": "1. Cartography Over Combat: Mapping shifting wormholes, deploying probes, and reading telemetry hazards drive every decision. 2. Fragile Crew Dynamics: Skills, rising stress, quirks, and interpersonal bonds make every specialist irreplaceable. 3. Retro Terminal Immersion: High-contrast obsidian, phosphor cyan, and telemetry amber visuals with crisp typography evoke a deep-space navigation console. 4. Replayable Determinism: Seeded procedural sectors, multi-part anomalies, and persistent autosave reward repeat expeditions.",
+      "summary": "Atmospheric cartography, psychological crew stakes, and taut resource triage."
+    },
+    {
+      "title": "Core Loop",
+      "content": "Inspect the fog-of-war star chart -> Assign crew to Helm, Engines, Sensors, Medbay, or Lab -> Optionally fire a Probe to reveal an unknown wormhole's stability, direction, cost, and hazards -> Jump to a connected system (spending fuel and supplies) -> Trigger a branching text event or rare turn-based encounter -> Annotate systems with tags/notes and upgrade ship systems with scrap -> Confirm and traverse the Exit Wormhole to chart the sector and advance across 3 sectors to the Horizon Gate. Victory occurs on reaching the Horizon Gate; defeat occurs on 0 hull, 0 living crew, or fuel stranding.",
+      "summary": "Scan links, assign crew, jump through wormholes, resolve events, and chart the sector exit."
+    },
+    {
+      "title": "Core Mechanics",
+      "content": "1. Wormhole Map & Exit Signal: 30-50+ nodes per sector under fog of war with hazards, interference, Ghost Echoes, Old Navy Shipyards, hidden Relic Sites (1-2/sector), 5-bar Exit Signal meter, Sensors Lv.1-5, triangulation, Signal History, Lab Research, and Scout/Stealth Drone reconnaissance. 2. Relic Sites & Hex-Grid Hacking: 4 themed site types, 2-6 containers, procedural hexagonal intrusion grid, 5 defenses, 5 utilities, Hacking Drone auto-reveal, powered Signal Spike/Cipher Buffer analyzers, and Lore Codex. 3. Reactor Power, Hardpoints & Unified 12-Drone System: Interactive power grid, Light/Medium/Heavy hardpoints, Drone Bays/Hold, 20+ weapons and 12 shared drones (friendly & hostile variants) with Mk I-III tiers. 4. Per-Weapon Tactical Combat: Multi-enemy formations (leaders + escorts) where every equipped weapon and launched drone can independently use Focus, Manual, or Auto targeting across 4 target types (Enemy Ship, Enemy System [Weapons/Shields/Engines/Sensors/Reactor/Crew/Drone Control/Hull], Incoming Threats for PD/Flak/Defense Drones, and Enemy Drones), featuring mid-charge retarget delays (mitigated by Security crew or Shardwing Precision Stance), color-coded SVG weapon-to-target lines, hit-chance & shield/ion warnings, and faction-aware Enemy AI system targeting with sensor-revealed intent. 5. Modular & Achievement Ships: 5 starter vessels + Nightshade, Shardwing, Halcyon, and Tessera Modular Cruiser (20 snap-together parts). 6. Unified Vector Art Registry & 7-Tab Audit Gallery (0 Missing Art), Universal Station Market, Extended (+3) & Endless Modes, Logbook Run Recap, and Versioned Saves/Ironman.",
+      "summary": "Wormhole graph, Exit Signal, Relic Sites & Hex-Grid Hacking, Reactor Power, Hardpoints, 12-Drone system, Per-Weapon Tactical Targeting, 9 ships, Extended/Endless modes, and full saves."
+    },
+    {
+      "title": "Movement & Scrolling Alignment",
+      "content": "Scrolling Axis: Multi-Directional pan and zoom across the 2D star-sector coordinate plane. Asset Orientation: The survey ship and celestial markers use orthogonal top-down alignment; the ship sprite rotates smoothly along the vector of the traversed wormhole during transit. Player Controls: Direct click/tap selection, drag panning, scroll/button zoom, and 1-4 hotkeys for narrative choices. Movement Physics: Smooth eased Bezier/linear warp interpolation along wormhole splines with tunnel distortion pulses when jumping between nodes; zero floaty collision physics. Camera Behavior: Free-panning camera with smooth spring-follow auto-centering onto the player's ship upon arrival and a quick re-center trigger.",
+      "summary": "Omnidirectional pan-and-zoom star chart with animated node-to-node wormhole jumps."
+    },
+    {
+      "title": "Visual Hierarchy & Layering",
+      "content": "Layer Separation: Low-contrast obsidian starfield and faint gridlines ensure star nodes, wormhole links, and typography stand out cleanly, with thin 1px borders and restrained glows reserved for interactive/primary CTAs. Map-First HUD: Single-row top HUD (Hull, Fuel, Supplies, Scrap, Probes, Power, Sector, or top 4 + More chip on narrow phones, plus Fullscreen and Menu icons), mutually exclusive collapsible Exit Signal and Ship System chips, auto-panning Selected System card, non-overlapping dynamic map labels, and off-screen '?' directional edge arrows. Viewport frustum culling and memoized canvas rendering keep panning smooth at 60fps.",
+      "summary": "Low-noise obsidian space backdrop, single-row top HUD, collapsible status chips, non-overlapping map labels, and responsive panels."
+    },
+    {
+      "title": "Characters & Enemies",
+      "content": "Five Starter Vessels: VANGUARD-class 'Longreach' (Missile Boat, Normal), LANCER-class 'Meridian' (Railgun Ship, Normal), BULWARK-class 'Ironside' (Autocannons, Easy; 25% seeded hull-strain fuel chance), WRAITH-class 'Silent Tern' (Stealth, Hard), SPECTER-class 'Whisper Array' (EWAR, Hard). Three Achievement-Unlockable Vessels (shown as locked silhouettes with live progress): 1) NIGHTSHADE-class 'Umbra Lance' (Cloaked Ambush Striker, Hard; Wraith win or 15 Cloak Escapes). 2) SHARDWING-class 'Talon Crest' (Variable-Geometry Destroyer, Normal; 20 combat wins or Lancer/Vanguard win; 3 switchable Tactical Stances). 3) HALCYON-class 'Tether Wasp' (Drone Exploration Cruiser, Normal, Teal & Amber; unlocked by hacking 25 relic containers across runs or winning with Specter): Hull 32, Shields 2, Evasion 10%, Fuel Cap 20, Reactor 8, large cargo, 5 crew, 1 Light + 2 Medium turrets + 2 Drone Bays (upgradable to 4 via Drone Control Unit) + 6 starting drones, Hacking 22/55 + free utility + Hacking Drone reveal bonus, +1 Sensor range, Scout/Salvage/Mining/Mender/Stealth drone perks. Hidden Blueprint-Unlockable Vessel: TESSERA-class Modular Cruiser (4 lineages × 5 subsystems). Crew Species: Terran, Vaelor, Kethri, Solari, Orin-Synth. Contacts: Multi-ship formations of Rift Corsairs, Archon Drones, Phase-Loom Entities, Void Drifters, and rogue drone swarms.",
+      "summary": "Five starter vessels, three achievement-unlockable ships (Nightshade, Shardwing, Halcyon), unlockable Tessera modular cruiser, five crew species, and multi-ship enemy groups."
+    },
+    {
+      "title": "Fairness Tools",
+      "content": "Chapter 0: 'The First Survey' guides new captains aboard the O.S.V. Pathfinder through 8 playable story scenes (Commissioning, The Survey Route, Faint Echoes, Crew Quarters, Port of Call, Contact, The Old Relic, The Collapse) with spotlight UI highlights, Chief Surveyor Maren Oyelaran & ASTRA-7 AI coaching, Hint & Mentor Notes panels, Quick Mode, per-scene save/resume, instant skip/replay, and zero soft-locks. Every mechanic is also documented in the searchable Orrery Field Manual (Glossary). In active runs, Exit Signal telemetry, triangulation zones, Signal History, probes, skill-check percentages, and hit-chance previews keep every tactical decision transparent.",
+      "summary": "Chapter 0 interactive 8-scene story tutorial, searchable Orrery Field Manual, Gravimetric Exit Signal, probes, probability readouts, and tooltips."
+    },
+    {
+      "title": "Juice & Game Feel",
+      "content": "Anticipation Juice: Hovering destinations illuminates wormhole splines and travel costs; arriving triggers a sweeping radar pulse across the 5-bar Signal Strength meter and a subtle pitch/tempo-scaling sonar ping (with dedicated mute toggle). State Change Juice: Jumping animates smooth ship warp rotation and phase rings; probing fires telemetry streaks and records remote heat-trail nodes. Impact & Resolution Juice: Locating the sector exit triggers an expanding gravitational shockwave reveal animation and harmonic chime; combat hits and hull hazards trigger terminal shake and alert pulses.",
+      "summary": "Sweeping radar pulses, scaling sonar pings, warp animations, and exit-located reveal shockwaves."
+    },
+    {
+      "title": "Social Mechanics & Audience",
+      "content": "Designed for single-player strategy, sci-fi narrative, and roguelike fans. Every run displays its alphanumeric PRNG seed so players can replay identical star charts or share challenging seeds with friends.",
+      "summary": "Single-player expedition game with shareable run seeds for replay comparisons."
+    },
+    {
+      "title": "Accessibility",
+      "content": "Every system type, wormhole state, and icon uses distinct geometric symbols and text labels or tap explanations. Settings include Interface Size (Compact / Standard / Large), Reduce Effects (disables scanlines and glows), and Reduce Animations. All viewports respect device safe areas (notches and gesture bars) and maintain >=44px touch targets across portrait phones, landscape phones, tablets, and desktops.",
+      "summary": "Consistent 3-tier typography, Interface Size presets, Reduce Effects/Animations toggles, >=44px targets, and safe-area support."
+    },
+    {
+      "title": "Structural Integrity",
+      "content": "Main Menu (Chapter 0: The First Survey + Replay Any Scene 1-8, Continue with autosave preview, New Voyage, Endless Mode, Practice Hack, searchable Orrery Field Manual, 4x5 Shipyard Archive, Lore Codex, 20-run Captain's Archive, 7-Tab Art Audit Gallery showing 0 missing art, Settings with Interface Size, Reduce Effects/Animations, Default Weapon Targeting, Show Hit Chance, Market Debug Inspector & Save Export/Import) -> Chapter 0 8-Scene Story Tutorial (Captain creation, background bonus, crew carryover handoff) -> Ship Selection (5 starter ships + 3 achievement ships + Tessera Modular Designer, optional Collapse Hull Strain, Ironman toggle, Seed) -> Map-First Sector Expedition (1-row HUD, collapsible chips, 4-phase combat with Per-Weapon Targeting & weapon-parity Drones, 3 Manual Save Slots) -> Horizon Gate Choice (End / Extended +3 / Endless) -> Logbook Run Recap.",
+      "summary": "Main menu with Chapter 0 campaign & scene replay, searchable Orrery Field Manual, 7-Tab Art Audit Gallery, Practice Hack, Archives, Ship Designer, and Versioned Saves."
+    }
+  ]
+}
