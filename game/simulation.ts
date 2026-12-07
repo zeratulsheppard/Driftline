@@ -16,6 +16,13 @@ import {
   ModularShipDesign,
 } from '../src/data/modularShip';
 import {GameMode, getSectorDifficultyScaling} from '../src/data/recapData';
+import {
+  CHAPTER_ZERO_DIFFICULTY,
+  DEFAULT_VOYAGE_DIFFICULTY,
+  getDifficultyProfile,
+  normalizeVoyageDifficulty,
+  type VoyageDifficulty,
+} from '../src/data/difficulty';
 import {createInitialHackingHardware} from '../src/data/hacking';
 import {
   createInitialReactorState,
@@ -429,6 +436,7 @@ export function initializeEncounterCombatState(
 export interface NewExpeditionOptions {
   gameMode?: GameMode;
   ironman?: boolean;
+  voyageDifficulty?: import('../src/data/difficulty').VoyageDifficulty;
   modularDesign?: ModularShipDesign | null;
   customShipName?: string;
   captainName?: string;
@@ -447,6 +455,11 @@ export function createNewExpedition(
   const seed = rawSeed ? normalizeSeed(rawSeed) : generateRandomSeed();
   const gameMode: GameMode = options?.gameMode ?? 'standard';
   const ironman = Boolean(options?.ironman);
+  // Chapter 0 is a fixed-balance tutorial — force Easy regardless of selector.
+  const voyageDifficulty: VoyageDifficulty = options?.applyChapterZeroRewards
+    ? CHAPTER_ZERO_DIFFICULTY
+    : normalizeVoyageDifficulty(options?.voyageDifficulty ?? DEFAULT_VOYAGE_DIFFICULTY);
+  const difficultyProfile = getDifficultyProfile(voyageDifficulty);
   const modularDesign =
     shipId === 'tessera' && options?.modularDesign
       ? {...options.modularDesign}
@@ -460,6 +473,7 @@ export function createNewExpedition(
     sector,
     effectiveSensors,
     ship.modifiers.sensorRangeBonus > 0,
+    voyageDifficulty,
   );
   const crew = createStartingCrew(seed, ship.id, modularDesign);
   const startRes = computeShipStartingResources(ship);
@@ -533,6 +547,20 @@ export function createNewExpedition(
     startRes.probes += CHAPTER_ZERO_HANDOFF_REWARDS.bonusProbes;
   }
 
+  // Voyage Difficulty: scale starting resources without lifting hard caps.
+  {
+    const srm = difficultyProfile.startingResourceMult;
+    startRes.fuel = Math.max(0, Math.min(startRes.maxFuel, Math.round(startRes.fuel * srm.fuel)));
+    startRes.supplies = Math.max(0, Math.round(startRes.supplies * srm.supplies));
+    startRes.scrap = Math.max(0, Math.round(startRes.scrap * srm.scrap));
+    startRes.probes = Math.max(0, Math.round(startRes.probes * srm.probes));
+    // Advanced: 1 fewer starting probe on top of the multiplier.
+    const probeDelta = difficultyProfile.extras.startingProbeDelta;
+    if (probeDelta !== 0) {
+      startRes.probes = Math.max(0, startRes.probes + probeDelta);
+    }
+  }
+
   const collapseHullPenalty = options?.collapseHullStrain
     ? CHAPTER_ZERO_HANDOFF_REWARDS.collapseStrainHullPenalty
     : 0;
@@ -567,6 +595,7 @@ export function createNewExpedition(
     captainName: resolvedCaptainName,
     gameMode,
     ironman,
+    voyageDifficulty,
     playTimeSeconds: 0,
     rngState: hashSeedString(seed),
     shipJumpCounter: 0,
@@ -922,7 +951,11 @@ export function surveyPlanetSystem(
     };
   }
 
-  const suppliesGained = rollPlanetarySurveySupplies(next, node.id);
+  const rawSuppliesGained = rollPlanetarySurveySupplies(next, node.id);
+  const suppliesGained = Math.max(
+    1,
+    Math.round(rawSuppliesGained * getDifficultyProfile(next.voyageDifficulty).rewardMult.resources),
+  );
   node.surveyed = true;
   next.resources.supplies += suppliesGained;
   next.resources.maxSupplies = Math.max(
@@ -957,8 +990,10 @@ export function applyCrewStressAndQuirks(
   turn: number,
   logs: LogEntry[],
   source: 'general' | 'combat' | 'hazard' = 'general',
+  voyageDifficulty: VoyageDifficulty = DEFAULT_VOYAGE_DIFFICULTY,
 ): void {
-  const stressMult = getConfig('stressGainRate');
+  const stressMult =
+    getConfig('stressGainRate') * getDifficultyProfile(voyageDifficulty).stressGainMult;
   const rng = createRng(`${seed}:stress:${turn}`);
   const quirkPool: CrewQuirk[] = ['paranoia', 'insomnia', 'insubordination'];
 
@@ -1491,6 +1526,8 @@ export function resolveWormholeArrival(
       next.seed,
       next.turn,
       next.logs,
+      'general',
+      next.voyageDifficulty,
     );
     for (const c of next.crew) {
       if (c.alive) c.hp = Math.max(0, c.hp - 8);
@@ -1550,6 +1587,7 @@ export function resolveWormholeArrival(
       next.turn,
       next.logs,
       'hazard',
+      next.voyageDifficulty,
     );
     const platingNote =
       ship.modifiers.hullHazardDamageMult < 1
@@ -1584,6 +1622,7 @@ export function resolveWormholeArrival(
       next.turn,
       next.logs,
       'hazard',
+      next.voyageDifficulty,
     );
     const radNote =
       ship.modifiers.radiationHazardMult > 1
@@ -1609,6 +1648,7 @@ export function resolveWormholeArrival(
       next.turn,
       next.logs,
       'hazard',
+      next.voyageDifficulty,
     );
     next.logs.unshift(
       makeLog(
@@ -1717,6 +1757,7 @@ export function resolveWormholeArrival(
         next.turn,
         next.logs,
         'hazard',
+        next.voyageDifficulty,
       );
       next.logs.unshift(
         makeLog(
@@ -1748,6 +1789,8 @@ export function resolveWormholeArrival(
           next.seed,
           next.turn,
           next.logs,
+          'general',
+          next.voyageDifficulty,
         );
         next.logs.unshift(
           makeLog(
@@ -1831,6 +1874,8 @@ export function resolveWormholeArrival(
         next.seed,
         next.turn,
         next.logs,
+        'general',
+        next.voyageDifficulty,
       );
     }
   }
@@ -2139,17 +2184,22 @@ export function resolveWormholeArrival(
     );
 
     // Milestone Sector Reward every 5th sector (5, 10, 15...)!
-    const secScaling = getSectorDifficultyScaling(next.sector);
+    const secScaling = getSectorDifficultyScaling(next.sector, next.voyageDifficulty);
     if (secScaling.isMilestoneSector) {
-      next.resources.fuel = Math.min(next.resources.maxFuel, next.resources.fuel + 6);
+      const mRew = getDifficultyProfile(next.voyageDifficulty).rewardMult.resources;
+      const mFuel = Math.max(1, Math.round(6 * mRew));
+      const mSup = Math.max(1, Math.round(5 * mRew));
+      const mScrap = Math.max(1, Math.round(35 * mRew));
+      const mProbe = Math.max(0, Math.round(1 * mRew));
+      next.resources.fuel = Math.min(next.resources.maxFuel, next.resources.fuel + mFuel);
       next.resources.supplies = Math.min(
         next.resources.maxSupplies,
-        next.resources.supplies + 5,
+        next.resources.supplies + mSup,
       );
-      next.resources.scrap += 35;
-      next.resources.probes += 1;
+      next.resources.scrap += mScrap;
+      next.resources.probes += mProbe;
       next.score += 500;
-      next.milestoneBanner = `★ MILESTONE SECTOR ${next.sector} CHARTED! +6 Fuel, +5 Supplies, +35 Scrap, +1 Probe, +500 Pts!`;
+      next.milestoneBanner = `★ MILESTONE SECTOR ${next.sector} CHARTED! +${mFuel} Fuel, +${mSup} Supplies, +${mScrap} Scrap, +${mProbe} Probe, +500 Pts!`;
       appendTimeline(
         next,
         'milestone',
@@ -2379,23 +2429,28 @@ export function applyResourceDelta(
   crewUsed: CrewMember | null,
 ): string[] {
   const chips: string[] = [];
+  const eventRewardMult = getDifficultyProfile(state.voyageDifficulty).rewardMult.events;
+  const scaleGain = (v: number): number =>
+    v > 0 ? Math.max(1, Math.round(v * eventRewardMult)) : v;
 
   if (delta.fuel) {
+    const fuelDelta = scaleGain(delta.fuel);
     state.resources.fuel = Math.max(
       0,
-      Math.min(state.resources.maxFuel, state.resources.fuel + delta.fuel),
+      Math.min(state.resources.maxFuel, state.resources.fuel + fuelDelta),
     );
-    chips.push(`${delta.fuel > 0 ? '+' : ''}${delta.fuel} Fuel`);
+    chips.push(`${fuelDelta > 0 ? '+' : ''}${fuelDelta} Fuel`);
   }
   if (delta.supplies) {
+    const supDelta = scaleGain(delta.supplies);
     state.resources.supplies = Math.max(
       0,
       Math.min(
         state.resources.maxSupplies,
-        state.resources.supplies + delta.supplies,
+        state.resources.supplies + supDelta,
       ),
     );
-    chips.push(`${delta.supplies > 0 ? '+' : ''}${delta.supplies} Supplies`);
+    chips.push(`${supDelta > 0 ? '+' : ''}${supDelta} Supplies`);
   }
   if (delta.hull) {
     let effHullDelta = delta.hull;
@@ -2425,12 +2480,14 @@ export function applyResourceDelta(
     chips.push(`${effHullDelta > 0 ? '+' : ''}${effHullDelta} Hull`);
   }
   if (delta.scrap) {
-    state.resources.scrap = Math.max(0, state.resources.scrap + delta.scrap);
-    chips.push(`${delta.scrap > 0 ? '+' : ''}${delta.scrap} Scrap`);
+    const scrapDelta = scaleGain(delta.scrap);
+    state.resources.scrap = Math.max(0, state.resources.scrap + scrapDelta);
+    chips.push(`${scrapDelta > 0 ? '+' : ''}${scrapDelta} Scrap`);
   }
   if (delta.probes) {
-    state.resources.probes = Math.max(0, state.resources.probes + delta.probes);
-    chips.push(`${delta.probes > 0 ? '+' : ''}${delta.probes} Probes`);
+    const probeDelta = scaleGain(delta.probes);
+    state.resources.probes = Math.max(0, state.resources.probes + probeDelta);
+    chips.push(`${probeDelta > 0 ? '+' : ''}${probeDelta} Probes`);
   }
   if (delta.missiles && state.resources.maxMissiles > 0) {
     state.resources.missiles = Math.max(
@@ -2609,6 +2666,8 @@ export function applyResourceDelta(
       state.seed,
       state.turn,
       state.logs,
+      'general',
+      state.voyageDifficulty,
     );
     chips.push(`${delta.stress > 0 ? '+' : ''}${delta.stress} Stress`);
   }
@@ -3062,6 +3121,7 @@ export function resolveEventChoice(
         choice.encounterTitle,
         next.modularDesign,
         next.customShipName,
+        next.voyageDifficulty,
       ),
       {
         ambushCloaked: Boolean(choice.ambushCloaked),
@@ -3418,10 +3478,14 @@ function applyVictoryRewards(
   outcome: 'victory' | 'spoofed',
   summaryText: string,
 ): void {
+  const lootMult = getDifficultyProfile(next.voyageDifficulty).rewardMult.loot;
   const minScrap =
     outcome === 'spoofed' ? 14 + next.sector * 4 : 18 + next.sector * 7;
-  const totalScrap = Math.max(minScrap, enc.rewardPool.scrap);
-  const fuelGain = Math.max(2, Math.min(4, enc.rewardPool.fuel || 2));
+  const totalScrap = Math.max(1, Math.round(Math.max(minScrap, enc.rewardPool.scrap) * lootMult));
+  const fuelGain = Math.max(
+    1,
+    Math.round(Math.max(2, Math.min(4, enc.rewardPool.fuel || 2)) * lootMult),
+  );
   const minPts = outcome === 'spoofed' ? 240 : 270;
   const pts = Math.max(minPts, enc.rewardPool.score);
 
@@ -4740,7 +4804,13 @@ export function resolveCombatFiringPhase(
         ? next.crew.find((c) => c.id === check.bestCrew?.id) ?? null
         : null;
       if (crewObj) grantCrewXp(crewObj, 'diplomacy', next.turn, next.logs);
-      const rewardScrap = 10 + next.sector * 4 + enc.rewardPool.scrap;
+      const rewardScrap = Math.max(
+        1,
+        Math.round(
+          (10 + next.sector * 4 + enc.rewardPool.scrap) *
+            getDifficultyProfile(next.voyageDifficulty).rewardMult.loot,
+        ),
+      );
       const rewardPts = 210 + enc.rewardPool.score;
       next.resources.scrap += rewardScrap;
       next.score += rewardPts;
@@ -6282,6 +6352,7 @@ export function resolveCombatEnemyResponsePhase(
               next.turn + enc.turn,
               next.logs,
               'combat',
+              next.voyageDifficulty,
             );
           }
         }
@@ -6903,7 +6974,7 @@ export function advanceToNextSector(prev: ExpeditionState): ExpeditionState {
   next.stationMarkets = {};
   clearStationVisit(next);
 
-  const scaling = getSectorDifficultyScaling(nextSector);
+  const scaling = getSectorDifficultyScaling(nextSector, next.voyageDifficulty);
   const supplyGain = Math.max(2, Math.round(3 * scaling.supplyScarcityMult));
 
   next.resources.fuel = Math.min(
@@ -6948,6 +7019,8 @@ export function advanceToNextSector(prev: ExpeditionState): ExpeditionState {
     next.seed,
     next.turn,
     next.logs,
+    'general',
+    next.voyageDifficulty,
   );
 
   next.map = generateSectorMap(
@@ -6955,6 +7028,7 @@ export function advanceToNextSector(prev: ExpeditionState): ExpeditionState {
     nextSector,
     getEffectiveSensorLevel(next),
     ship.modifiers.sensorRangeBonus > 0,
+    next.voyageDifficulty,
   );
   next.currentNodeId = next.map.startNodeId;
   const firstEdge = next.map.edges.find(
@@ -7100,6 +7174,8 @@ export function purchaseShipUpgrade(
       next.seed,
       next.turn,
       next.logs,
+      'general',
+      next.voyageDifficulty,
     );
     extraLog = ` Supply Tank expanded to ${next.resources.maxSupplies}.`;
   }
@@ -7300,6 +7376,7 @@ export function logTriangulationReading(
           patrolTitle,
           next.modularDesign,
           next.customShipName,
+          next.voyageDifficulty,
         ),
         {defaultTargetingMode},
       );

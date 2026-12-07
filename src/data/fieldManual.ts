@@ -486,6 +486,34 @@ export const FIELD_MANUAL_ENTRIES: FieldManualEntry[] = [
     ],
   },
   {
+    id: 'voyage_difficulty',
+    title: 'Voyage Difficulty Tiers',
+    category: 'voyage_meta',
+    sceneNumber: 1,
+    accentColor: '#22d3ee',
+    loreQuote:
+      '"Easy lanes have been mapped by dozens. Advanced corridors swallow convoys whole." — Driftline Charter Briefing',
+    summary:
+      'Voyage Difficulty is a run-wide balance setting picked at Ship Selection. Medium is the baseline game; Easy softens combat, resources and markets (score ×0.75); Hard and Advanced stiffen enemies, scarcity, hazards, stress and hacking defenses for bonus score (×1.25 / ×1.50). Difficulty cannot be raised mid-run.',
+    keyPoints: [
+      'Medium (default) mirrors the standard experience exactly — everything is ×1.0.',
+      'Easy: enemies -25% hull/attack, +25% starting resources, cheaper markets (-15%), reduced stress and hazards. Final score ×0.75.',
+      'Hard: enemies +25% hull/attack, -15% starting resources, +15% market prices, +25% hazards/+20% stress, tougher hack defenses. Final score ×1.25.',
+      'Advanced: enemies +50% hull/attack, -25% starting resources, -30% rewards, +30% market prices, +50% hazards/+40% stress, 1 fewer starting probe, more multi-enemy encounters, crew desert at a higher loyalty threshold. Final score ×1.50.',
+      'Chapter 0 always runs at the Easy-balance tutorial; the selector does not affect it.',
+      'Personal bests are tracked separately per difficulty for each game mode (Standard, Extended, Endless).',
+    ],
+    keywords: [
+      'voyage difficulty',
+      'easy',
+      'medium',
+      'hard',
+      'advanced',
+      'difficulty',
+      'balance',
+    ],
+  },
+  {
     id: 'scoring_modes',
     title: 'Scoring, Extended & Endless Voyages',
     category: 'voyage_meta',

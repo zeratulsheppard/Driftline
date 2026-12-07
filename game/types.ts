@@ -843,6 +843,7 @@ export interface ExpeditionState {
   captainName?: string;
   gameMode: GameMode;
   ironman: boolean;
+  voyageDifficulty: import('../src/data/difficulty').VoyageDifficulty;
   playTimeSeconds: number;
   rngState: number;
   shipJumpCounter: number;

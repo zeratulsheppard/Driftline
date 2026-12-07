@@ -197,6 +197,11 @@ import {
   clearChapterZeroProgress,
   loadChapterZeroProgress,
 } from './src/data/chapterZero';
+import {
+  DEFAULT_VOYAGE_DIFFICULTY,
+  DIFFICULTY_PROFILES,
+  type VoyageDifficulty,
+} from './src/data/difficulty';
 import {ALL_FIELD_MANUAL_IDS, FIELD_MANUAL_ENTRIES} from './src/data/fieldManual';
 import {
   LoreCodexModal,
@@ -609,6 +614,10 @@ export default function App() {
   const [ironmanEnabled, setIronmanEnabled] = useState(false);
   const ironmanRef = useRef(ironmanEnabled);
   ironmanRef.current = ironmanEnabled;
+  const [voyageDifficulty, setVoyageDifficulty] =
+    useState<VoyageDifficulty>(DEFAULT_VOYAGE_DIFFICULTY);
+  const voyageDifficultyRef = useRef(voyageDifficulty);
+  voyageDifficultyRef.current = voyageDifficulty;
   const [startInEndless, setStartInEndless] = useState(false);
   const startInEndlessRef = useRef(startInEndless);
   startInEndlessRef.current = startInEndless;
@@ -1196,6 +1205,7 @@ export default function App() {
       designOverride?: ModularShipDesign,
       modeOverride?: GameMode,
       ironmanOverride?: boolean,
+      voyageDifficultyOverride?: VoyageDifficulty,
     ) => {
       clearCombatTimers();
       const clampedLevel = Math.max(1, Math.min(level, totalSectors));
@@ -1214,6 +1224,8 @@ export default function App() {
       const chosenMode: GameMode =
         modeOverride ?? (startInEndlessRef.current ? 'endless' : 'standard');
       const chosenIronman = ironmanOverride ?? ironmanRef.current;
+      const chosenVoyageDifficulty =
+        voyageDifficultyOverride ?? voyageDifficultyRef.current;
 
       const defaultShipCallsign = getShipBlueprint(
         chosenShip,
@@ -1258,6 +1270,7 @@ export default function App() {
         {
           gameMode: chosenMode,
           ironman: chosenIronman,
+          voyageDifficulty: chosenVoyageDifficulty,
           modularDesign: chosenDesign,
           customShipName: resolvedShipName,
           captainName: resolvedCaptainName,
@@ -1372,6 +1385,7 @@ export default function App() {
       expRef.current.modularDesign,
       expRef.current.gameMode,
       expRef.current.ironman,
+      expRef.current.voyageDifficulty,
     );
   }, [startRun]);
 
@@ -4584,6 +4598,11 @@ export default function App() {
             activeTesseraDesign={activeTesseraDesign}
             savedTesseraDesigns={savedDesignsForUi}
             ironman={ironmanEnabled}
+            voyageDifficulty={voyageDifficulty}
+            onChangeVoyageDifficulty={(d) => {
+              gameAudio.playCrispClick();
+              setVoyageDifficulty(d);
+            }}
             endlessUnlocked={meta.endlessUnlocked}
             startInEndless={startInEndless}
             captainProfile={meta.captainProfile}
@@ -4665,6 +4684,7 @@ export default function App() {
                 activeTesseraDesign,
                 startInEndless ? 'endless' : 'standard',
                 ironmanEnabled,
+                voyageDifficulty,
               )
             }
           />
@@ -4686,6 +4706,9 @@ export default function App() {
                 {activeVesselName}
                 {expedition.captainName ? ` · Capt. ${expedition.captainName}` : ''} ·{' '}
                 {expedition.gameMode.toUpperCase()}
+                {expedition.voyageDifficulty && expedition.voyageDifficulty !== 'medium'
+                  ? ` · ${expedition.voyageDifficulty.toUpperCase()}`
+                  : ''}
                 {expedition.ironman ? ' · IRONMAN' : ''} · S{expedition.sector}
               </div>
             </div>
@@ -4845,6 +4868,7 @@ export default function App() {
                     design,
                     startInEndless ? 'endless' : 'standard',
                     ironmanEnabled,
+                    voyageDifficulty,
                   );
                 }
               : undefined

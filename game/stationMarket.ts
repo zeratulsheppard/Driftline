@@ -3,6 +3,7 @@ import {
   MARKET_GOOD_DEFS,
   MARKET_GOOD_ORDER,
 } from '../src/data/stations';
+import {getDifficultyProfile} from '../src/data/difficulty';
 import {calculateSkillCheck} from './data';
 import {createRng} from './prng';
 import {
@@ -381,7 +382,11 @@ export function getMarketItemStatus(
       : 1.0;
   const negotiationPct = Math.round((negMult - 1) * 100);
 
-  const unitPrice = Math.max(1, Math.round(baseUnitPrice * scarcityMult * negMult));
+  const diffPriceMult = getDifficultyProfile(state.voyageDifficulty).marketPriceMult;
+  const unitPrice = Math.max(
+    1,
+    Math.round(baseUnitPrice * scarcityMult * negMult * diffPriceMult),
+  );
   const requestedQty = Math.max(1, Math.floor(Number.isFinite(qty) ? qty : 1));
   const totalPrice = unitPrice * requestedQty;
 
@@ -624,11 +629,12 @@ export function negotiateStationMarketPrices(
   const market = ensureStationMarketState(next, nextNode);
   const stDef = getStationTypeDef(nextNode.stationType);
 
+  const diffShift = getDifficultyProfile(next.voyageDifficulty).negotiationDifficultyShift;
   const check = calculateSkillCheck(
     next.crew,
     next.systems,
     'diplomacy',
-    stDef.negotiateDifficulty,
+    Math.max(1, stDef.negotiateDifficulty + diffShift),
     assistOn,
     next.shipId,
     ['diplomatic'],

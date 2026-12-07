@@ -12,6 +12,7 @@ import {
   SIGNAL_SPIKE_TIERS,
 } from '../src/data/hacking';
 import {pickUnownedLoreEntry} from '../src/data/loreCodex';
+import {getDifficultyProfile} from '../src/data/difficulty';
 import {
   ALIEN_ARTIFACT_CATALOG,
   getRelicCargoSellPrice,
@@ -374,6 +375,7 @@ export function launchRelicContainerHack(
     }
   }
 
+  const voyageProfile = getDifficultyProfile(next.voyageDifficulty);
   const hack = createActiveHackState({
     seed: `${next.seed}:hack:s${next.sector}:t${next.turn}:${container.id}`,
     difficulty: container.difficulty,
@@ -394,6 +396,8 @@ export function launchRelicContainerHack(
     hasAncientKey: stats.hasAncientKey,
     hackingDroneActive,
     hackingDroneAvailable,
+    hackDefenseMult: voyageProfile.hackDefenseMult,
+    hackVirusMult: voyageProfile.hackVirusMult,
   });
 
   next.activeHack = hack;
@@ -948,6 +952,7 @@ export function resolveCompletedRelicHack(
           next.turn,
           next.logs,
           'hazard',
+          next.voyageDifficulty,
         );
         lootChips.push(`-${dmg} Hull (Ancient Blast)`);
         lootChips.push(`${hacker?.name.split(' ')[0] ?? 'Hacker'} +20 Stress`);
@@ -987,6 +992,8 @@ export function resolveCompletedRelicHack(
         siteDef.guardianSpecs,
         `${siteDef.guardianTitle} (${siteNode.name})`,
         next.modularDesign,
+        next.customShipName,
+        next.voyageDifficulty,
       ),
     );
     next.logs.unshift(

@@ -846,6 +846,8 @@ export interface CreateHackGridParams {
   hasAncientKey?: boolean;
   hackingDroneActive?: boolean;
   hackingDroneAvailable?: boolean;
+  hackDefenseMult?: number;
+  hackVirusMult?: number;
 }
 
 export function createActiveHackState(
@@ -968,6 +970,15 @@ export function createActiveHackState(
           ? 1.1
           : 1.26;
 
+  const voyageHackDefenseMult =
+    typeof params.hackDefenseMult === 'number' && params.hackDefenseMult > 0
+      ? params.hackDefenseMult
+      : 1;
+  const voyageHackVirusMult =
+    typeof params.hackVirusMult === 'number' && params.hackVirusMult > 0
+      ? params.hackVirusMult
+      : 1;
+
   let cursor = 0;
   for (let i = 0; i < defTotal && cursor < eligible.length; i++) {
     const target = eligible[cursor++];
@@ -979,7 +990,7 @@ export function createActiveHackState(
     const defMeta = HACK_DEFENSES[defType];
     let hp = Math.max(
       14,
-      Math.round(defMeta.baseIntegrity * diffStatMult * depthScale),
+      Math.round(defMeta.baseIntegrity * diffStatMult * depthScale * voyageHackDefenseMult),
     );
     if (usedAncientKey && defType === 'corrupted_sentinel') {
       hp = Math.max(16, Math.ceil(hp * 0.5));
@@ -989,7 +1000,8 @@ export function createActiveHackState(
       Math.round(
         defMeta.baseAttack *
           (0.8 + (diffStatMult - 0.7) * 0.55) *
-          (1 + Math.min(0.4, Math.max(0, params.sector - 1) * 0.07)),
+          (1 + Math.min(0.4, Math.max(0, params.sector - 1) * 0.07)) *
+          voyageHackVirusMult,
       ),
     );
     target.kind = 'defense';

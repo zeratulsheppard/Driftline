@@ -3,6 +3,7 @@ import {
   HIDDEN_TRAITS,
   PERSONALITY_TRAITS,
 } from '../src/data/crew';
+import {getDifficultyProfile} from '../src/data/difficulty';
 import {getShipBlueprint} from '../src/data/ships';
 import {
   getStationTrainingCap,
@@ -549,12 +550,16 @@ export function initializeStationVisit(
   const raiseDemands: StationRaiseDemand[] = [];
 
   const living = getLivingCrew(state);
+  // Voyage Difficulty may raise the desertion loyalty threshold (Advanced).
+  const voyageDesertThreshold =
+    getDifficultyProfile(state.voyageDifficulty).extras.crewDesertionLoyaltyThreshold;
+  const desertThreshold = voyageDesertThreshold ?? 30;
   // Never desert the final living crew member
   for (let i = living.length - 1; i >= 0; i--) {
     const member = living[i];
     const currentLivingCount = getLivingCrew(state).length;
-    if (member.loyalty < 30 && currentLivingCount > 1) {
-      const desertChance = member.loyalty < 20 ? 0.72 : 0.42;
+    if (member.loyalty < desertThreshold && currentLivingCount > 1) {
+      const desertChance = member.loyalty < desertThreshold - 10 ? 0.72 : 0.42;
       if (rng.chance(desertChance)) {
         const idx = state.crew.findIndex((c) => c.id === member.id);
         if (idx >= 0) {
@@ -642,6 +647,8 @@ export function initializeStationVisit(
           [{archetype: 'corsair', name: 'Bounty Hunter Skiff'}],
           `Bounty Claim on ${member.name}`,
           state.modularDesign,
+          state.customShipName,
+          state.voyageDifficulty,
         );
         state.logs.unshift(
           makeTermLog(
@@ -1173,6 +1180,8 @@ export function applyJumpCrewDynamics(
         [{archetype: 'corsair', name: 'Corsair Bounty Hunter'}],
         `Bounty Hunter Seeking ${c.name}`,
         state.modularDesign,
+        state.customShipName,
+        state.voyageDifficulty,
       );
       state.logs.unshift(
         makeTermLog(

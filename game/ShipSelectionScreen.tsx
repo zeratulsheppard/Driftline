@@ -1,4 +1,9 @@
-import {ArrowLeft, Play, Settings, Shield, Sparkles, Zap} from 'lucide-react';
+import {ArrowLeft, Gauge, Play, Settings, Shield, Sparkles, Zap} from 'lucide-react';
+import {
+  DIFFICULTY_PROFILES,
+  VOYAGE_DIFFICULTY_ORDER,
+  type VoyageDifficulty,
+} from '../src/data/difficulty';
 import React, {useState} from 'react';
 import {
   computeModularDesignStats,
@@ -483,6 +488,8 @@ export interface ShipSelectionScreenProps {
   activeTesseraDesign: ModularShipDesign;
   savedTesseraDesigns: ModularShipDesign[];
   ironman: boolean;
+  voyageDifficulty: import('../src/data/difficulty').VoyageDifficulty;
+  onChangeVoyageDifficulty: (d: import('../src/data/difficulty').VoyageDifficulty) => void;
   endlessUnlocked: boolean;
   startInEndless: boolean;
   captainProfile?: CaptainProfile | null;
@@ -516,6 +523,8 @@ export function ShipSelectionScreen({
   activeTesseraDesign,
   savedTesseraDesigns,
   ironman,
+  voyageDifficulty,
+  onChangeVoyageDifficulty,
   endlessUnlocked,
   startInEndless,
   captainProfile,
@@ -747,6 +756,60 @@ export function ShipSelectionScreen({
                 ? '⚠ Ironman: Single autosave only, manual save/load disabled, death wipes run save.'
                 : 'Standard saves & 3 manual slots available during expedition.'}
             </span>
+          </div>
+
+          {/* Voyage Difficulty Selector — baseline balance (Medium) matches the prior
+              game exactly. Easy softens the run for -score; Hard/Advanced raise the
+              stakes for bonus score. Tap-to-explain description below the buttons. */}
+          <div className="flex flex-col gap-1.5 bg-[#070c12] border border-slate-800 rounded-lg px-2.5 py-2 text-[11px]">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="flex items-center gap-1 text-cyan-300 font-black uppercase tracking-wide text-[10px] shrink-0">
+                <Gauge size={12} />
+                Voyage Difficulty
+              </span>
+              <div
+                role="radiogroup"
+                aria-label="Voyage Difficulty"
+                className="flex flex-wrap gap-1.5">
+                {VOYAGE_DIFFICULTY_ORDER.map((diffId) => {
+                  const prof = DIFFICULTY_PROFILES[diffId];
+                  const active = voyageDifficulty === diffId;
+                  return (
+                    <button
+                      key={diffId}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      title={prof.description}
+                      onClick={() => onChangeVoyageDifficulty(diffId)}
+                      className={`min-h-[36px] min-w-[60px] px-2.5 py-1 rounded-lg border font-black text-[11px] transition-colors ${
+                        active
+                          ? diffId === 'easy'
+                            ? 'bg-emerald-400 text-slate-950 border-emerald-200'
+                            : diffId === 'medium'
+                              ? 'bg-cyan-400 text-slate-950 border-cyan-200'
+                              : diffId === 'hard'
+                                ? 'bg-amber-400 text-slate-950 border-amber-200'
+                                : 'bg-rose-400 text-slate-950 border-rose-200'
+                          : 'bg-[#0b131d] border-slate-700 text-slate-300 hover:border-cyan-400'
+                      }`}>
+                      {prof.label.toUpperCase()}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="text-[10px] text-slate-300 leading-snug">
+              <span className="text-slate-100 font-bold">
+                {DIFFICULTY_PROFILES[voyageDifficulty].label}:
+              </span>{' '}
+              {DIFFICULTY_PROFILES[voyageDifficulty].description}
+            </div>
+            <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-slate-400">
+              {DIFFICULTY_PROFILES[voyageDifficulty].summary.map((line) => (
+                <li key={line}>• {line}</li>
+              ))}
+            </ul>
           </div>
 
           {/* Chapter 0 Captain Carryover & Optional Collapse Hull Strain Strip */}

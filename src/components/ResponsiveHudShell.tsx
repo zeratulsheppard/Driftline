@@ -485,6 +485,22 @@ export function SingleRowTopHud({
             IRN
           </span>
         )}
+        {exp.voyageDifficulty && exp.voyageDifficulty !== 'medium' && (
+          <span
+            className={`px-1 rounded text-[8px] font-black ${
+              exp.voyageDifficulty === 'easy'
+                ? 'bg-emerald-400 text-slate-950'
+                : exp.voyageDifficulty === 'hard'
+                  ? 'bg-amber-400 text-slate-950'
+                  : 'bg-rose-400 text-slate-950'
+            }`}>
+            {exp.voyageDifficulty === 'easy'
+              ? 'EZ'
+              : exp.voyageDifficulty === 'hard'
+                ? 'HRD'
+                : 'ADV'}
+          </span>
+        )}
         {viewportWidth >= 700 && (
           <span className="text-amber-300 font-bold">· {exp.score}</span>
         )}
@@ -851,6 +867,11 @@ export function ResourceDetailContent({
       restores: 'Charting systems (+75), mapping links (+40), hacking vaults, and clearing sectors raise score.',
       modifiers: [
         `Mode: ${exp.gameMode.toUpperCase()}${exp.ironman ? ' (IRONMAN +25%)' : ''}`,
+        `Voyage Difficulty: ${
+          exp.voyageDifficulty
+            ? exp.voyageDifficulty.charAt(0).toUpperCase() + exp.voyageDifficulty.slice(1)
+            : 'Medium'
+        }`,
         `Charted: ${exp.stats.systemsExplored} systems · ${exp.stats.wormholesMapped} links`,
         `Seed: ${exp.seed}`,
       ],

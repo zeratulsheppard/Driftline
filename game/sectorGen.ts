@@ -76,9 +76,10 @@ export function generateSectorMap(
   sectorNumber: number,
   sensorsLevel = 1,
   extraSurveyStart = false,
+  voyageDifficulty: import('../src/data/difficulty').VoyageDifficulty = 'medium',
 ): SectorMapData {
   const rng = createRng(`${seed}:sector:${sectorNumber}`);
-  const scaling = getSectorDifficultyScaling(sectorNumber);
+  const scaling = getSectorDifficultyScaling(sectorNumber, voyageDifficulty);
   const baseNodes = Math.max(24, Math.min(48, getConfig('sector1Nodes')));
   const step = getConfig('sectorNodeStep');
   const nodeCount =

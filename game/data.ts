@@ -16,6 +16,11 @@ import {
   ModularShipDesign,
 } from '../src/data/modularShip';
 import {getSectorDifficultyScaling} from '../src/data/recapData';
+import {
+  DEFAULT_VOYAGE_DIFFICULTY,
+  getDifficultyProfile,
+  type VoyageDifficulty,
+} from '../src/data/difficulty';
 import {getShipBlueprint, getVesselDisplayName} from '../src/data/ships';
 import {getStationTypeDef} from '../src/data/stations';
 import {getEnemyTemplate, resolveEnemyTemplateId} from '../src/data/encounters';
@@ -945,14 +950,21 @@ export function createCombatEnemy(
   sector: number,
   seed: string,
   turnStamp: number,
+  voyageDifficulty: VoyageDifficulty = DEFAULT_VOYAGE_DIFFICULTY,
 ): CombatEnemy {
   const base = ENEMY_ARCHETYPE_BASE[spec.archetype];
   const isMulti = totalCount > 1;
-  const diffScale = getSectorDifficultyScaling(sector);
+  const diffScale = getSectorDifficultyScaling(sector, voyageDifficulty);
+  const diffProfile = getDifficultyProfile(voyageDifficulty);
+  // Sectors 1-3 use a simpler linear ramp; still scale by the voyage profile.
   const hullSectorScale =
-    sector <= 3 ? 1 + (sector - 1) * 0.22 : diffScale.enemyHullScale;
+    sector <= 3
+      ? (1 + (sector - 1) * 0.22) * diffProfile.enemyHullMult
+      : diffScale.enemyHullScale;
   const atkSectorScale =
-    sector <= 3 ? 1 + (sector - 1) * 0.22 : diffScale.enemyAttackScale;
+    sector <= 3
+      ? (1 + (sector - 1) * 0.22) * diffProfile.enemyAttackMult
+      : diffScale.enemyAttackScale;
   // Keep multi-ship encounters fair & tactical for all vessels
   const defaultHullMult = totalCount >= 3 ? 0.54 : isMulti ? 0.65 : 1.0;
   const defaultAtkMult = totalCount >= 3 ? 0.52 : isMulti ? 0.62 : 1.0;
@@ -1086,11 +1098,14 @@ function maybeExpandMultiShipFormation(
   sector: number,
   seed: string,
   turnStamp: number,
+  voyageDifficulty: VoyageDifficulty = DEFAULT_VOYAGE_DIFFICULTY,
 ): {specs: EncounterEnemySpec[]; title?: string} {
   const rng = createRng(`${seed}:form:s${sector}:t${turnStamp}:${archetype}`);
   // Keep overall hostile encounter frequency unchanged, while ensuring ~38% (S1) to ~45% (S2+)
   // spawn as multi-ship formations so AoE ordnance (Void Bomb) shines!
-  const multiChance = sector >= 2 ? 0.45 : 0.38;
+  const baseMulti = sector >= 2 ? 0.45 : 0.38;
+  const multiBoost = getDifficultyProfile(voyageDifficulty).extras.multiEnemyEncounterBoost;
+  const multiChance = Math.min(0.95, baseMulti + multiBoost);
   if (!rng.chance(multiChance)) {
     return {specs: [{archetype}]};
   }
@@ -1263,6 +1278,7 @@ export function createEncounter(
   encounterTitle?: string,
   modularDesign?: ModularShipDesign | null,
   customShipName?: string | null,
+  voyageDifficulty: VoyageDifficulty = DEFAULT_VOYAGE_DIFFICULTY,
 ): ActiveEncounter {
   const ship = getShipBlueprint(shipId, modularDesign);
   const vesselName = getVesselDisplayName(shipId, customShipName, modularDesign);
@@ -1281,6 +1297,7 @@ export function createEncounter(
       sector,
       seed,
       turnStamp,
+      voyageDifficulty,
     );
     specs = expanded.specs;
     if (!resolvedTitle && expanded.title) {
@@ -1312,6 +1329,7 @@ export function createEncounter(
       sector,
       seed,
       turnStamp,
+      voyageDifficulty,
     );
   });
 

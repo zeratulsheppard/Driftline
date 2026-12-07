@@ -353,6 +353,8 @@ export function resolveShipyardStep(
           ],
           `${c.nodeName} Security Breach`,
           next.modularDesign,
+          next.customShipName,
+          next.voyageDifficulty,
         );
       } else {
         const dmgHull = rng.int(3, 5);
@@ -929,6 +931,15 @@ export function hydrateExpeditionState(raw: ExpeditionState): ExpeditionState {
   );
   if (!parsed.gameMode) parsed.gameMode = 'standard';
   if (typeof parsed.ironman !== 'boolean') parsed.ironman = false;
+  // Legacy saves default to Medium so pre-difficulty runs load unchanged.
+  if (
+    parsed.voyageDifficulty !== 'easy' &&
+    parsed.voyageDifficulty !== 'medium' &&
+    parsed.voyageDifficulty !== 'hard' &&
+    parsed.voyageDifficulty !== 'advanced'
+  ) {
+    parsed.voyageDifficulty = 'medium';
+  }
   if (typeof parsed.playTimeSeconds !== 'number') parsed.playTimeSeconds = 0;
   if (typeof parsed.rngState !== 'number') {
     parsed.rngState = hashSeedString(parsed.seed || 'DRFT-0000');

@@ -223,6 +223,20 @@ export function RunRecapModal({
                 <span className="px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-500/50 text-cyan-200">
                   {recap.gameMode.toUpperCase()}
                 </span>
+                {recap.voyageDifficulty && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded font-black ${
+                      recap.voyageDifficulty === 'easy'
+                        ? 'bg-emerald-500 text-slate-950'
+                        : recap.voyageDifficulty === 'hard'
+                          ? 'bg-amber-400 text-slate-950'
+                          : recap.voyageDifficulty === 'advanced'
+                            ? 'bg-rose-400 text-slate-950'
+                            : 'bg-cyan-500 text-slate-950'
+                    }`}>
+                    {recap.voyageDifficulty.toUpperCase()}
+                  </span>
+                )}
                 {recap.ironman && (
                   <span className="px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 font-black">
                     IRONMAN +25%
@@ -445,6 +459,15 @@ export function RunRecapModal({
                   {recap.scoreBreakdown.depthMultiplier}
                 </span>
               </div>
+              {typeof recap.scoreBreakdown.difficultyMultiplier === 'number' &&
+                recap.scoreBreakdown.difficultyMultiplier !== 1 && (
+                  <div className="flex justify-between text-cyan-300">
+                    <span>Voyage Difficulty Multiplier</span>
+                    <span className="font-bold">
+                      ×{recap.scoreBreakdown.difficultyMultiplier}
+                    </span>
+                  </div>
+                )}
               {recap.scoreBreakdown.ironmanBonus > 0 && (
                 <div className="flex justify-between text-amber-300 font-bold">
                   <span>Ironman Mode Bonus (+25%)</span>
@@ -1059,6 +1082,20 @@ export function CaptainsArchiveModal({
                     <span className="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-500/40 text-cyan-200 uppercase">
                       {run.gameMode}
                     </span>
+                    {run.voyageDifficulty && (
+                      <span
+                        className={`text-[9px] px-1.5 py-0.5 rounded font-black uppercase ${
+                          run.voyageDifficulty === 'easy'
+                            ? 'bg-emerald-500 text-slate-950'
+                            : run.voyageDifficulty === 'hard'
+                              ? 'bg-amber-400 text-slate-950'
+                              : run.voyageDifficulty === 'advanced'
+                                ? 'bg-rose-400 text-slate-950'
+                                : 'bg-cyan-500 text-slate-950'
+                        }`}>
+                        {run.voyageDifficulty}
+                      </span>
+                    )}
                     {run.ironman && (
                       <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 font-black">
                         IRONMAN

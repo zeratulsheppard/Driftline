@@ -15,6 +15,12 @@ import {
   SkillKey,
   SpeciesKey,
 } from '../../game/types';
+import {
+  DEFAULT_VOYAGE_DIFFICULTY,
+  getDifficultyProfile,
+  normalizeVoyageDifficulty,
+  type VoyageDifficulty,
+} from './difficulty';
 
 // ============================================================================
 // PILLAR 2: LOGBOOK RUN RECAP, SCORING, EXTENDED/ENDLESS SCALING & ARCHIVE
@@ -143,6 +149,7 @@ export interface ScoreBreakdown {
   leftBehindPenalty: number;
   shipMultiplier: number;
   depthMultiplier: number;
+  difficultyMultiplier: number;
   ironmanBonus: number;
   endlessDestructionPenalty: number;
   finalScore: number;
@@ -154,6 +161,7 @@ export interface RunRecapRecord {
   seed: string;
   gameMode: GameMode;
   ironman: boolean;
+  voyageDifficulty: VoyageDifficulty;
   outcome: RunOutcome;
   outcomeLabel: string;
   shipId: ShipId;
@@ -236,7 +244,26 @@ export interface MetaProgressionState {
   completedShips: string[];
   unlockedShips: string[];
   records: Record<GameMode, ModePersonalRecords>;
+  // Personal bests keyed by [gameMode][voyageDifficulty]. Added in meta version 3.
+  recordsByDifficulty?: Record<GameMode, Record<VoyageDifficulty, ModePersonalRecords>>;
   runHistory: RunRecapRecord[]; // Last 20 runs
+}
+
+export function createEmptyRecordsByDifficulty(): Record<
+  GameMode,
+  Record<VoyageDifficulty, ModePersonalRecords>
+> {
+  const forMode = (): Record<VoyageDifficulty, ModePersonalRecords> => ({
+    easy: createEmptyModeRecords(),
+    medium: createEmptyModeRecords(),
+    hard: createEmptyModeRecords(),
+    advanced: createEmptyModeRecords(),
+  });
+  return {
+    standard: forMode(),
+    extended: forMode(),
+    endless: forMode(),
+  };
 }
 
 export function createEmptyModeRecords(): ModePersonalRecords {
@@ -252,7 +279,7 @@ export function createEmptyModeRecords(): ModePersonalRecords {
 
 export function createInitialMetaProgression(): MetaProgressionState {
   return {
-    version: 2,
+    version: 3,
     blueprints: createEmptyBlueprintCollection(),
     tesseraUnlockedNotified: false,
     customDesigns: [],
@@ -277,6 +304,7 @@ export function createInitialMetaProgression(): MetaProgressionState {
       extended: createEmptyModeRecords(),
       endless: createEmptyModeRecords(),
     },
+    recordsByDifficulty: createEmptyRecordsByDifficulty(),
     runHistory: [],
   };
 }
@@ -375,6 +403,7 @@ export interface SectorDifficultyScaling {
   enemyHullScale: number;
   enemyAttackScale: number;
   supplyScarcityMult: number;
+  hazardFrequencyMult: number;
   isExtendedSector: boolean;
   isEndlessSector: boolean;
   isMilestoneSector: boolean;
@@ -396,24 +425,34 @@ const DEEP_SECTOR_NAMES = [
 
 export function getSectorDifficultyScaling(
   sector: number,
+  voyageDifficulty: VoyageDifficulty = DEFAULT_VOYAGE_DIFFICULTY,
 ): SectorDifficultyScaling {
   const s = Math.max(1, sector);
+  const profile = getDifficultyProfile(voyageDifficulty);
   // Smooth soft-capped scaling so deep Endless sectors stay challenging & winnable
   const nodeCount = Math.min(58, 32 + (s - 1) * 6);
   const worldWidth = Math.min(3400, 2200 + (s - 1) * 260);
   const worldHeight = Math.min(2000, 1320 + (s - 1) * 140);
   const minExitJumps = Math.min(9, 3 + s);
 
-  const ghostEchoMin = s === 1 ? 0 : s === 2 ? 1 : Math.min(4, 1 + Math.floor(s / 2));
-  const ghostEchoMax = Math.min(5, ghostEchoMin + 1);
-  const interferenceCount = Math.min(12, 1 + s * 2);
+  const baseGhostMin = s === 1 ? 0 : s === 2 ? 1 : Math.min(4, 1 + Math.floor(s / 2));
+  const ghostEchoMin = Math.max(0, baseGhostMin + profile.ghostEchoBonus);
+  const ghostEchoMax = Math.max(ghostEchoMin, Math.min(7, ghostEchoMin + 1));
+  const baseInterference = Math.min(12, 1 + s * 2);
+  const interferenceCount = Math.max(
+    0,
+    Math.round(baseInterference * profile.hazardMult.interference),
+  );
 
   // Soft-capped combat scaling curve: steepens gently then flattens via log curve
   const linearPart = (s - 1) * 0.2;
   const softCapPart = s > 3 ? Math.log2(s - 1) * 0.24 : 0;
-  const enemyHullScale = Number(Math.min(2.85, 1 + Math.min(0.6, linearPart) + softCapPart).toFixed(2));
-  const enemyAttackScale = Number(Math.min(2.35, 1 + Math.min(0.45, (s - 1) * 0.15) + softCapPart * 0.72).toFixed(2));
+  const baseHullScale = Math.min(2.85, 1 + Math.min(0.6, linearPart) + softCapPart);
+  const baseAttackScale = Math.min(2.35, 1 + Math.min(0.45, (s - 1) * 0.15) + softCapPart * 0.72);
+  const enemyHullScale = Number((baseHullScale * profile.enemyHullMult).toFixed(2));
+  const enemyAttackScale = Number((baseAttackScale * profile.enemyAttackMult).toFixed(2));
   const supplyScarcityMult = s >= 4 ? Math.max(0.65, 1 - (s - 3) * 0.06) : 1.0;
+  const hazardFrequencyMult = profile.hazardMult.frequency;
 
   const isMilestoneSector = s >= 5 && s % 5 === 0;
   let sectorTitle =
@@ -440,6 +479,7 @@ export function getSectorDifficultyScaling(
     enemyHullScale,
     enemyAttackScale,
     supplyScarcityMult,
+    hazardFrequencyMult,
     isExtendedSector: s >= 4 && s <= 6,
     isEndlessSector: s >= 7,
     isMilestoneSector,
@@ -520,8 +560,13 @@ export function calculateRunScoreBreakdown(
   const depthMultiplier = Number(
     (1 + Math.max(0, sectorsCharted - 1) * 0.08).toFixed(2),
   );
-  const multiplied = Math.round(rawSubtotal * shipMultiplier * depthMultiplier);
+  const difficultyProfile = getDifficultyProfile(state.voyageDifficulty);
+  const difficultyMultiplier = difficultyProfile.scoreMult;
+  const multiplied = Math.round(
+    rawSubtotal * shipMultiplier * depthMultiplier * difficultyMultiplier,
+  );
 
+  // Ironman bonus multiplies with (not adds to) the difficulty multiplier.
   const ironmanBonus = state.ironman ? Math.round(multiplied * 0.25) : 0;
   const endlessDestructionPenalty =
     state.gameMode === 'endless' &&
@@ -546,6 +591,7 @@ export function calculateRunScoreBreakdown(
     leftBehindPenalty,
     shipMultiplier,
     depthMultiplier,
+    difficultyMultiplier,
     ironmanBonus,
     endlessDestructionPenalty,
     finalScore,
@@ -729,6 +775,7 @@ export function buildRunRecap(
     seed: state.seed,
     gameMode: state.gameMode ?? 'standard',
     ironman: Boolean(state.ironman),
+    voyageDifficulty: normalizeVoyageDifficulty(state.voyageDifficulty),
     outcome,
     outcomeLabel: formatOutcomeLabel(outcome, state.sector),
     shipId: state.shipId,
@@ -817,6 +864,28 @@ export function updateMetaWithCompletedRun(
     completedShipsSet.add(recap.shipId);
   }
 
+  // Update per-difficulty records keyed by [mode][voyageDifficulty].
+  const diff = normalizeVoyageDifficulty(recap.voyageDifficulty);
+  const existingByDiff = meta.recordsByDifficulty ?? createEmptyRecordsByDifficulty();
+  const prevByDiff = existingByDiff[mode]?.[diff] ?? createEmptyModeRecords();
+  const nextByDiff: ModePersonalRecords = {
+    mostSectors: Math.max(prevByDiff.mostSectors, recap.sectorsCharted),
+    highestScore: Math.max(prevByDiff.highestScore, recap.finalScore),
+    fewestCrewLost: wonOrRetired
+      ? prevByDiff.fewestCrewLost === null
+        ? recap.fallenCrew.length
+        : Math.min(prevByDiff.fewestCrewLost, recap.fallenCrew.length)
+      : prevByDiff.fewestCrewLost,
+    fastestExitJumps:
+      typeof fastestExitJumps === 'number' && fastestExitJumps > 0
+        ? prevByDiff.fastestExitJumps === null
+          ? fastestExitJumps
+          : Math.min(prevByDiff.fastestExitJumps, fastestExitJumps)
+        : prevByDiff.fastestExitJumps,
+    totalRuns: prevByDiff.totalRuns + 1,
+    victories: prevByDiff.victories + (wonOrRetired ? 1 : 0),
+  };
+
   const updated: MetaProgressionState = {
     ...meta,
     endlessUnlocked,
@@ -824,6 +893,13 @@ export function updateMetaWithCompletedRun(
     records: {
       ...meta.records,
       [mode]: nextRec,
+    },
+    recordsByDifficulty: {
+      ...existingByDiff,
+      [mode]: {
+        ...existingByDiff[mode],
+        [diff]: nextByDiff,
+      },
     },
     runHistory: nextHistory,
   };
@@ -845,11 +921,12 @@ export function formatDuration(totalSec: number): string {
 export function formatShareableRunSummary(recap: RunRecapRecord): string {
   const modeTag = recap.gameMode.toUpperCase();
   const ironTag = recap.ironman ? ' [IRONMAN]' : '';
+  const diffTag = ` [${getDifficultyProfile(recap.voyageDifficulty).label.toUpperCase()}]`;
   const lines = [
     `=== DRIFTLINE VOYAGE LOGBOOK ===`,
     ...(recap.captainName ? [`Captain: ${recap.captainName}`] : []),
     `Vessel: ${recap.shipName} (${recap.shipClass})`,
-    `Mode: ${modeTag}${ironTag} | Seed: ${recap.seed}`,
+    `Mode: ${modeTag}${diffTag}${ironTag} | Seed: ${recap.seed}`,
     `Outcome: ${recap.outcomeLabel}`,
     `Score: ${recap.finalScore.toLocaleString()} pts`,
     `Depth: Sector ${recap.deepestSector} (${recap.sectorsCharted} charted) | Systems: ${recap.systemsExplored} | Links: ${recap.wormholesMapped} | Jumps: ${recap.jumpsMade}`,

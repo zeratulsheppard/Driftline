@@ -18,10 +18,16 @@ import {
 } from '../data/chapterZero';
 import {
   createEmptyModeRecords,
+  createEmptyRecordsByDifficulty,
   createInitialMetaProgression,
   GameMode,
   MetaProgressionState,
 } from '../data/recapData';
+import {
+  DEFAULT_VOYAGE_DIFFICULTY,
+  normalizeVoyageDifficulty,
+  type VoyageDifficulty,
+} from '../data/difficulty';
 import {
   getShipBlueprint,
   getVesselDisplayName,
@@ -32,7 +38,7 @@ import {
 // PILLAR 3: EXPANDED VERSIONED SAVE SYSTEM (AUTOSAVE + BACKUP + 3 SLOTS + I/O)
 // ============================================================================
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export const STORAGE_KEYS = {
   autosave: 'driftline_autosave_v2',
@@ -53,6 +59,7 @@ export interface SaveSlotPreview {
   shipId: ShipId;
   gameMode: GameMode;
   ironman: boolean;
+  voyageDifficulty: VoyageDifficulty;
   sector: number;
   crewCount: number;
   hull: number;
@@ -98,6 +105,7 @@ export function buildSavePreview(state: ExpeditionState): SaveSlotPreview {
     shipId: state.shipId,
     gameMode: state.gameMode ?? 'standard',
     ironman: Boolean(state.ironman),
+    voyageDifficulty: normalizeVoyageDifficulty(state.voyageDifficulty),
     sector: state.sector || 1,
     crewCount: Array.isArray(state.crew)
       ? state.crew.filter((c) => c.alive).length
@@ -241,6 +249,11 @@ export function parseSaveEnvelope(rawStr: string): SaveEnvelope | null {
               : false;
         }
       }
+      // SAVE_VERSION 2 → 3: default missing voyageDifficulty to 'medium'.
+      const incomingVersion = Number(parsed.version) || 1;
+      if (incomingVersion < 3 || !state.voyageDifficulty) {
+        state.voyageDifficulty = normalizeVoyageDifficulty(state.voyageDifficulty);
+      }
       normalizeSavedDronesInPlace(state);
       const computedPreview = buildSavePreview(state);
       const rawPreview =
@@ -278,6 +291,8 @@ export function parseSaveEnvelope(rawStr: string): SaveEnvelope | null {
               : false;
         }
       }
+      // v1 saves predate Voyage Difficulty — treat them as Medium.
+      legacy.voyageDifficulty = normalizeVoyageDifficulty(legacy.voyageDifficulty);
       normalizeSavedDronesInPlace(legacy);
       const preview = buildSavePreview(legacy);
       return {
@@ -474,6 +489,28 @@ export function normalizeMetaProgression(
     },
   };
 
+  // Per-difficulty records added in meta version 3. Older meta saves default
+  // to empty tables; the aggregate `records` above remains for compatibility.
+  const emptyByDiff = createEmptyRecordsByDifficulty();
+  const rawByDiff =
+    obj.recordsByDifficulty && typeof obj.recordsByDifficulty === 'object'
+      ? (obj.recordsByDifficulty as Record<string, unknown>)
+      : {};
+  const recordsByDifficulty = emptyByDiff;
+  for (const mode of ['standard', 'extended', 'endless'] as GameMode[]) {
+    const modeRaw = rawByDiff[mode] as Record<string, unknown> | undefined;
+    if (!modeRaw) continue;
+    for (const d of ['easy', 'medium', 'hard', 'advanced'] as VoyageDifficulty[]) {
+      const v = modeRaw[d] as Partial<typeof recordsByDifficulty[typeof mode][typeof d]> | undefined;
+      if (v && typeof v === 'object') {
+        recordsByDifficulty[mode][d] = {
+          ...createEmptyModeRecords(),
+          ...v,
+        };
+      }
+    }
+  }
+
   const runHistory = Array.isArray(obj.runHistory)
     ? obj.runHistory.slice(0, 20)
     : [];
@@ -576,6 +613,7 @@ export function normalizeMetaProgression(
     completedShips,
     unlockedShips,
     records,
+    recordsByDifficulty,
     runHistory,
   };
 }
